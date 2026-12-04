@@ -340,8 +340,26 @@ export XDG_CONFIG_HOME="$CONFIG_DIR"
 export XDG_DATA_HOME="$STATE_ROOT/data"
 export XDG_CACHE_HOME="$CACHE_DIR"
 export LD_LIBRARY_PATH="$LIB_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export SDL_VIDEODRIVER="${MUPEN64PLUS_SDL_VIDEODRIVER:-kmsdrm}"
-export SDL_KMSDRM_REQUIRE_DRM_MASTER="${SDL_KMSDRM_REQUIRE_DRM_MASTER:-0}"
+
+# Leaf on its own OS (xylem) runs every game as a client of its Wayland
+# compositor, and says so with LEAF_DISPLAY_SERVER=wayland; stock never sets
+# it. The compositor owns the display and turns the picture for the panel, so
+# the game draws upright at the launcher's size, as it does on a TV. The SDL
+# bundled here is the stock SDK's, which has no Wayland driver, so SDL's
+# dynamic API hands every call to the OS's SDL instead.
+DISPLAY_IS_WAYLAND=0
+if [ "${LEAF_DISPLAY_SERVER:-}" = wayland ]; then
+    DISPLAY_IS_WAYLAND=1
+    export SDL_VIDEODRIVER="${MUPEN64PLUS_SDL_VIDEODRIVER:-wayland}"
+    system_sdl="${MUPEN64PLUS_SYSTEM_SDL:-/usr/lib/libSDL2-2.0.so.0}"
+    if [ -z "${SDL_DYNAMIC_API:-}" ] && [ -f "$system_sdl" ]; then
+        export SDL_DYNAMIC_API="$system_sdl"
+    fi
+    log "[mupen64plus] Wayland client (driver $SDL_VIDEODRIVER, SDL ${SDL_DYNAMIC_API:-bundled})"
+else
+    export SDL_VIDEODRIVER="${MUPEN64PLUS_SDL_VIDEODRIVER:-kmsdrm}"
+    export SDL_KMSDRM_REQUIRE_DRM_MASTER="${SDL_KMSDRM_REQUIRE_DRM_MASTER:-0}"
+fi
 
 resolve_mlp1_virtual_gamepad() {
     awk '
@@ -423,7 +441,8 @@ if [ "${LEAF_DISPLAY_OUTPUT:-panel}" = hdmi ]; then
     fi
 fi
 
-if [ "$DISPLAY_IS_TV" = 1 ]; then
+# A compositor (DISPLAY_IS_WAYLAND) turns the picture itself, as a TV needs none.
+if [ "$DISPLAY_IS_TV" = 1 ] || [ "$DISPLAY_IS_WAYLAND" = 1 ]; then
     export DISPLAY_ROTATION="${MUPEN64PLUS_DISPLAY_ROTATION:-0}"
     if [ "$EMU_VIDEO_PLUGIN" = "gliden64" ]; then
         export MUPEN64PLUS_GLIDEN64_FINAL_ROTATION="${MUPEN64PLUS_GLIDEN64_FINAL_ROTATION:-0}"
@@ -470,6 +489,12 @@ if [ "$overlay_pad_is_builtin" = "1" ]; then
     export EMU_START_BUTTON="${EMU_START_BUTTON:-9}"
     export EMU_L1_BUTTON="${EMU_L1_BUTTON:-4}"
     export EMU_R1_BUTTON="${EMU_R1_BUTTON:-5}"
+    # Confirm and back at the A and B labels, as the overlay's own defaults
+    # have them for the built-in pad. On Leaf's own OS the pad is the Leaf
+    # Gamepad, which the overlay doesn't know by name, so without these it
+    # takes SDL's positional mapping and confirms with B.
+    export EMU_A_BUTTON="${EMU_A_BUTTON:-1}"
+    export EMU_B_BUTTON="${EMU_B_BUTTON:-0}"
 fi
 export EMU_L2_BUTTON="${EMU_L2_BUTTON:-6}"
 export EMU_R2_BUTTON="${EMU_R2_BUTTON:-7}"
