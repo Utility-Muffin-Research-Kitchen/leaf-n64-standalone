@@ -302,5 +302,5 @@ Applied immediately when changed. Persisted only via Options → Save Changes.
 
 - **tg5040**: Uses `ghcr.io/loveretro/tg5040-toolchain:latest`. No special setup needed.
 - **tg5050**: Uses `ghcr.io/loveretro/tg5050-toolchain:latest`. The toolchain has broken libpng header symlinks — the Makefile automatically downloads libpng 1.6.37 headers as a workaround. Also bundles `libpng16.so.16` and `libz.so.1` (from the tg5050 sysroot) in both platform dirs because the tg5040 device ships zlib 1.2.8, which is too old for the `ZLIB_1.2.9` symbols referenced by libpng16.
-- **GLideN64**: Built once using the tg5040 toolchain. The resulting `.so` is shared across both platforms.
+- **GLideN64**: Built once using the tg5040 toolchain, with `scripts/gliden64-trimui-toolchain.cmake` as its CMake toolchain file. The resulting `.so` is shared across both platforms.
 - **Rice**: Built per-toolchain (one `.so` per platform) because it links against the platform-specific libpng. The overlay sources are injected into its Makefile by `patches/shared/mupen64plus-video-rice.patch`.

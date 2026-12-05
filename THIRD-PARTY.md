@@ -25,7 +25,8 @@ licenses, and are not stored here.
   2015 to 2017.
 - **Used by**: the Rice video plugin build (`-I…/include` in
   `scripts/build-mlp1-in-docker.sh` and the tg5050 Rice target in
-  `Makefile`).
+  `Makefile`) and the TrimUI GLideN64 build
+  (`scripts/gliden64-trimui-toolchain.cmake`).
 
 SHA-256 of the files as committed:
 

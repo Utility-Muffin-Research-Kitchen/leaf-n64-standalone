@@ -63,7 +63,7 @@ Wires GLideN64 into the shared `emu_frontend` overlay module so all custom TrimU
 - **`src/mupenplus/MupenPlusAPIImpl.cpp`**: resolves `CoreDoCommand`, `CoreAddCheat`, `CoreCheatEnabled` via dlsym at plugin startup for the cheat and save-state systems.
 - **`src/RSP.cpp`**: reads the `extern int g_frameSkip` variable (owned by `emu_frontend.c`) to implement adaptive frame skip.
 - **`src/Graphics/OpenGLContext/` files**: patches for PowerVR GE8300 compatibility (EGL via dlopen, `glBufferSubData` instead of `glMapBufferRange`, `eglGetProcAddress` via dlsym).
-- **`toolchain-aarch64.cmake`**: cross-compilation toolchain file for the Docker build.
+- **`src/toolchain-aarch64.cmake`**: the MLP1 toolchain file that `scripts/build-mlp1-in-docker.sh` writes before each MLP1 build, captured when the patch was regenerated from an MLP1 tree. The MLP1 build overwrites it, and the TrimUI build uses `scripts/gliden64-trimui-toolchain.cmake` instead.
 
 **What it adds (new files)**:
 
