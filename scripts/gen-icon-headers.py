@@ -5,6 +5,11 @@
 """Generate overlay/emu_overlay_icons.h from source PNG icons.
 
 Usage: uv run scripts/gen-icon-headers.py
+
+The source PNGs come from nx-redux, which the build no longer clones. Fetch
+them first (v1.1.1 is commit 81a0c40a2636f13c44ddcee2a8e7d3053442636d):
+
+    git clone --depth 1 --branch v1.1.1 https://github.com/nx-redux/nx-handheld src/nx-redux
 """
 
 import sys

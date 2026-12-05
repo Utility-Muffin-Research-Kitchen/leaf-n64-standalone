@@ -31,9 +31,6 @@ GLIDEN64_REV  := c8ef81c7d9aede9f67f6ed3d3426c90541f9f13e
 RICE_REPO    := https://github.com/mupen64plus/mupen64plus-video-rice
 RICE_TAG     := 2.6.0
 
-NX_REDUX_REPO := https://github.com/mohammadsyuhada/nx-redux
-NX_REDUX_TAG  := v1.1.1
-
 ZLIB_REPO     := https://github.com/madler/zlib
 ZLIB_TAG      := v1.3.2
 
@@ -111,20 +108,11 @@ verify-mlp1-symbols:
 clone: $(SRC)/mupen64plus-core $(SRC)/mupen64plus-ui-console \
        $(SRC)/mupen64plus-audio-sdl $(SRC)/mupen64plus-input-sdl \
        $(SRC)/mupen64plus-rsp-hle $(SRC)/GLideN64 \
-       $(SRC)/mupen64plus-video-rice $(SRC)/nx-redux \
+       $(SRC)/mupen64plus-video-rice \
        $(SRC)/zlib $(SRC)/7zip/7zzs
 	@# Write Docker env helper script (sets up cross-compile env, then exec's args)
 	@printf '#!/bin/bash\nsource ~/.bashrc\nexport PKG_CONFIG_PATH=/opt/aarch64-nextui-linux-gnu/aarch64-nextui-linux-gnu/libc/usr/lib/pkgconfig\nexport PKG_CONFIG_SYSROOT_DIR=/opt/aarch64-nextui-linux-gnu/aarch64-nextui-linux-gnu/libc\nexport SDL_CFLAGS="$$(pkg-config --cflags sdl2)"\nexport SDL_LDLIBS="$$(pkg-config --libs sdl2)"\nexec "$$@"\n' > $(SRC)/.docker-env.sh
 	@chmod +x $(SRC)/.docker-env.sh
-	@# Populate GLES headers and unmodified patches from nx-redux
-	@# (overlay/ sources are vendored in the repo — not pulled from nx-redux)
-	@mkdir -p $(ROOT)/include
-	@cp -r $(SRC)/nx-redux/workspace/all/include/EGL $(ROOT)/include/
-	@cp -r $(SRC)/nx-redux/workspace/all/include/GLES2 $(ROOT)/include/
-	@cp -r $(SRC)/nx-redux/workspace/all/include/GLES3 $(ROOT)/include/
-	@cp -r $(SRC)/nx-redux/workspace/all/include/KHR $(ROOT)/include/
-	@# mupen64plus-ui-console.patch is committed (customized with romfilename support)
-	@cp $(SRC)/nx-redux/workspace/tg5040/other/mupen64plus/mupen64plus-audio-sdl.patch $(PATCHES)/
 
 $(SRC)/mupen64plus-core:
 	git clone --depth 1 --branch $(CORE_TAG) $(CORE_REPO) $@
@@ -147,9 +135,6 @@ $(SRC)/GLideN64:
 
 $(SRC)/mupen64plus-video-rice:
 	git clone --depth 1 --branch $(RICE_TAG) $(RICE_REPO) $@
-
-$(SRC)/nx-redux:
-	git clone --depth 1 --branch $(NX_REDUX_TAG) $(NX_REDUX_REPO) $@
 
 $(SRC)/zlib:
 	git clone --depth 1 --branch $(ZLIB_TAG) $(ZLIB_REPO) $@
@@ -178,7 +163,8 @@ $(SRC)/7zip/7zzs:
 PATCH_STAMP   := $(SRC)/.patched
 PATCHED_TREES := mupen64plus-ui-console mupen64plus-audio-sdl mupen64plus-core \
                  GLideN64 mupen64plus-input-sdl mupen64plus-video-rice
-# Evaluated at recipe time so the generated audio-sdl placeholder is included.
+# Evaluated at recipe time, over every patch file in patches/shared (the empty
+# audio-sdl placeholder adds nothing to it).
 PATCH_FINGERPRINT = ls $(PATCHES)/*.patch | LC_ALL=C sort | xargs cat | shasum -a 256 | cut -d' ' -f1
 
 patch: $(PATCH_STAMP)
@@ -286,7 +272,7 @@ gliden64: $(PATCH_STAMP)
 	@#   libz.a from zlib source build above
 	$(DOCKER_RUN_5050) install -m 0644 /opt/aarch64-nextui-linux-gnu/aarch64-nextui-linux-gnu/libc/usr/lib/libpng16.a /build/src/GLideN64/src/GLideNHQ/lib/libpng.a
 	cp $(SRC)/zlib/libz.a $(SRC)/GLideN64/src/GLideNHQ/lib/libz.a
-	$(DOCKER_RUN_5040) bash -c 'cd /build/src/GLideN64/src && mkdir -p build && cd build && cmake -DCMAKE_TOOLCHAIN_FILE=../../toolchain-aarch64.cmake -DMUPENPLUSAPI=ON -DEGL=ON -DMESA=ON -DNEON_OPT=ON -DCRC_ARMV8=ON .. && make -j$$(nproc) mupen64plus-video-GLideN64'
+	$(DOCKER_RUN_5040) bash -c 'cd /build/src/GLideN64/src && mkdir -p build && cd build && cmake -DCMAKE_TOOLCHAIN_FILE=/build/scripts/gliden64-trimui-toolchain.cmake -DMUPENPLUSAPI=ON -DEGL=ON -DMESA=ON -DNEON_OPT=ON -DCRC_ARMV8=ON .. && make -j$$(nproc) mupen64plus-video-GLideN64'
 
 # ── Rice video plugin (built per-platform toolchain) ─────────────────────────
 
@@ -394,7 +380,6 @@ patches:
 # ── Clean ─────────────────────────────────────────────────────────────────────
 
 clean:
-	rm -rf $(SRC) $(ROOT)/dist $(ROOT)/include $(ROOT)/workdir $(ROOT)/output
-	rm -f $(PATCHES)/mupen64plus-audio-sdl.patch
+	rm -rf $(SRC) $(ROOT)/dist $(ROOT)/workdir $(ROOT)/output
 	cd $(ROOT)/tools/ini && make clean
 	rm -rf $(ROOT)/tools/ini/dist
