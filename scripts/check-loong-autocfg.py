@@ -8,7 +8,8 @@ reads its mapping from InputAutoCfg.ini, so the calibrated Loong layout now
 lives in two places:
 
   config/shared/default.cfg          [Input-SDL-Control1]
-  config/shared/loong-autocfg.ini    [Loong Gamepad]
+  config/shared/loong-autocfg.ini    [Loong Gamepad], and [Leaf Gamepad],
+                                     the same pad as Leaf presents it on xylem
 
 If they drift, the built-in pad behaves differently depending on whether a
 section was auto-configured or came from the shipped defaults, which is
@@ -26,7 +27,7 @@ DEFAULT_CFG = ROOT / "config" / "shared" / "default.cfg"
 AUTOCFG = ROOT / "config" / "shared" / "loong-autocfg.ini"
 
 DEFAULT_SECTION = "Input-SDL-Control1"
-AUTOCFG_SECTION = "Loong Gamepad"
+AUTOCFG_SECTIONS = ("Loong Gamepad", "Leaf Gamepad")
 
 # The mapping itself. Keys outside this set legitimately differ: default.cfg
 # carries section bookkeeping (mode, device, name, plugin, version) that has no
@@ -80,28 +81,30 @@ def main() -> int:
             return 1
 
     shipped = parse_ini(DEFAULT_CFG).get(DEFAULT_SECTION)
-    profile = parse_ini(AUTOCFG).get(AUTOCFG_SECTION)
     if shipped is None:
         print(f"error: [{DEFAULT_SECTION}] not found in {DEFAULT_CFG}", file=sys.stderr)
         return 1
-    if profile is None:
-        print(f"error: [{AUTOCFG_SECTION}] not found in {AUTOCFG}", file=sys.stderr)
-        return 1
+    autocfg = parse_ini(AUTOCFG)
 
     problems: list[str] = []
-    for key in COMPARED_KEYS:
-        if key not in shipped:
-            problems.append(f"{key}: missing from [{DEFAULT_SECTION}]")
-            continue
-        if key not in profile:
-            problems.append(f"{key}: missing from [{AUTOCFG_SECTION}]")
-            continue
-        want = normalize(shipped[key])
-        got = normalize(profile[key])
-        if want != got:
-            problems.append(
-                f"{key}: default.cfg has {want!r}, loong-autocfg.ini has {got!r}"
-            )
+    for section in AUTOCFG_SECTIONS:
+        profile = autocfg.get(section)
+        if profile is None:
+            print(f"error: [{section}] not found in {AUTOCFG}", file=sys.stderr)
+            return 1
+        for key in COMPARED_KEYS:
+            if key not in shipped:
+                problems.append(f"{key}: missing from [{DEFAULT_SECTION}]")
+                continue
+            if key not in profile:
+                problems.append(f"{key}: missing from [{section}]")
+                continue
+            want = normalize(shipped[key])
+            got = normalize(profile[key])
+            if want != got:
+                problems.append(
+                    f"{key}: default.cfg has {want!r}, [{section}] has {got!r}"
+                )
 
     if problems:
         print(
@@ -113,7 +116,7 @@ def main() -> int:
             print(f"  {problem}", file=sys.stderr)
         return 1
 
-    print(f"loong autoconfig matches [{DEFAULT_SECTION}]: ok")
+    print(f"loong and leaf autoconfig match [{DEFAULT_SECTION}]: ok")
     return 0
 
 
