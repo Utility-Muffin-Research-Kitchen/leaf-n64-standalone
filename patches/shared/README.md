@@ -30,7 +30,7 @@ Three changes to the command-line frontend:
 
 **Target**: `src/mupen64plus-audio-sdl/` (upstream tag 2.6.0)
 
-Empty placeholder — pulled from the nx-redux build system at `make clone` time. The audio plugin is built from unmodified upstream source. The patch file exists so the `make patch` / `make patches` machinery has a consistent target for all components.
+Empty placeholder, committed here (it came from nx-redux v1.1.1; see `THIRD-PARTY.md`). The audio plugin is built from unmodified upstream source. `make patch` skips it while it is empty; it gives the audio plugin a patch file like the other components.
 
 ## mupen64plus-input-sdl.patch
 

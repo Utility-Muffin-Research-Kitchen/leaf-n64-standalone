@@ -31,7 +31,7 @@ This clones upstream repos, applies patches, builds for both platforms sequentia
 | `make patches` | Regenerate `patches/shared/*.patch` from the current source trees |
 | `make verify-mlp1-symbols` | Re-run the undefined-symbol gate on `output/mlp1/build` (also runs at the end of every `make build-mlp1`); device-only providers are listed in `scripts/mlp1-symbol-allowlist.txt` |
 | `make dist` | Assemble `dist/N64.pak/` from current build outputs |
-| `make clean` | Remove `src/`, `dist/`, `include/`, and generated `mupen64plus-audio-sdl.patch` |
+| `make clean` | Remove `src/`, `dist/`, `workdir/`, and `output/` |
 
 ### Building a single platform
 
