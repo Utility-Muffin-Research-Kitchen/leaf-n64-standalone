@@ -622,7 +622,12 @@ static int ovl_sdl_init(int screen_w, int screen_h) {
 
 	// Scale factor: only the Brick (1024x768) is tall enough for 3x; 720p-class
 	// screens (MLP1 960x720, Smart Pro / TG5050 1280x720) use 2x.
-	if (screen_w <= 1024 && screen_h >= 768)
+	const char* scale_env = getenv("EMU_OVERLAY_SCALE");
+	if (scale_env && strcmp(scale_env, "2") == 0)
+		s_scale = 2;
+	else if (scale_env && strcmp(scale_env, "3") == 0)
+		s_scale = 3;
+	else if (screen_w <= 1024 && screen_h >= 768)
 		s_scale = 3;
 	else
 		s_scale = 2;

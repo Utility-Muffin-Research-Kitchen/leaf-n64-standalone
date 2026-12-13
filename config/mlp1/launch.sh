@@ -368,7 +368,7 @@ resolve_mlp1_virtual_gamepad() {
             virtual = 0
             event = ""
         }
-        /^N: Name="Loong Gamepad"/ {
+        /^N: Name="Loong Gamepad"/ || /^N: Name="Leaf Gamepad"/ {
             name = 1
         }
         /^S: Sysfs=\/devices\/virtual\/input\// {
@@ -394,21 +394,25 @@ resolve_mlp1_virtual_gamepad() {
     ' /proc/bus/input/devices 2>/dev/null
 }
 
-if [ "$PLATFORM" = "mlp1" ] && [ -z "${SDL_JOYSTICK_DEVICE:-}" ]; then
-    if [ -n "${JAWAKA_RETROARCH_VIRTUAL_EVENT:-}" ] &&
-       [ -e "$JAWAKA_RETROARCH_VIRTUAL_EVENT" ]; then
-        MLP1_VIRTUAL_GAMEPAD="$JAWAKA_RETROARCH_VIRTUAL_EVENT"
-    else
-        MLP1_VIRTUAL_GAMEPAD="$(resolve_mlp1_virtual_gamepad || true)"
-    fi
+case "$PLATFORM" in
+    mlp1|rgdsplus)
+        if [ -z "${SDL_JOYSTICK_DEVICE:-}" ]; then
+            virtual_event="${JAWAKA_INPUT_VIRTUAL_EVENT:-${JAWAKA_RETROARCH_VIRTUAL_EVENT:-}}"
+            if [ -n "$virtual_event" ] && [ -e "$virtual_event" ]; then
+                MLP1_VIRTUAL_GAMEPAD="$virtual_event"
+            else
+                MLP1_VIRTUAL_GAMEPAD="$(resolve_mlp1_virtual_gamepad || true)"
+            fi
 
-    if [ -n "$MLP1_VIRTUAL_GAMEPAD" ] && [ -e "$MLP1_VIRTUAL_GAMEPAD" ]; then
-        export SDL_JOYSTICK_DEVICE="$MLP1_VIRTUAL_GAMEPAD"
-        log "[mupen64plus] using calibrated Jawaka virtual gamepad: $SDL_JOYSTICK_DEVICE"
-    else
-        log "[mupen64plus] calibrated Jawaka virtual gamepad not found; using SDL default joystick scan"
-    fi
-fi
+            if [ -n "$MLP1_VIRTUAL_GAMEPAD" ] && [ -e "$MLP1_VIRTUAL_GAMEPAD" ]; then
+                export SDL_JOYSTICK_DEVICE="$MLP1_VIRTUAL_GAMEPAD"
+                log "[mupen64plus] using calibrated Jawaka virtual gamepad: $SDL_JOYSTICK_DEVICE"
+            else
+                log "[mupen64plus] calibrated Jawaka virtual gamepad not found; using SDL default joystick scan"
+            fi
+        fi
+        ;;
+esac
 
 # Leaf says which screen the game is on (LEAF_DISPLAY_*, set by jawakad; unset
 # means the built-in panel). The panel is a portrait part mounted sideways, so
@@ -505,6 +509,7 @@ export EMU_OVERLAY_JSON="$DEFAULTS_DIR/overlay_settings.json"
 export EMU_OVERLAY_INI="$DEVICE_CFG"
 export EMU_OVERLAY_GAME="$ROM_STEM"
 export EMU_OVERLAY_CONSOLE="${EMU_OVERLAY_CONSOLE:-Nintendo 64}"
+export EMU_OVERLAY_SCALE="${EMU_OVERLAY_SCALE:-2}"
 export EMU_DEFAULT_CFG="$DEFAULTS_DIR/default.cfg"
 export EMU_LANGUAGE_DIR="$DEFAULTS_DIR/language"
 export EMU_LANGUAGE="${EMU_LANGUAGE:-${UMRK_LANGUAGE:-${JAWAKA_LANGUAGE:-en}}}"

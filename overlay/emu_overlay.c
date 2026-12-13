@@ -541,7 +541,18 @@ int emu_ovl_init(EmuOvl* ovl, EmuOvlConfig* cfg, EmuOvlRenderBackend* render,
 	// Per-resolution layout scale + page size. Only the Brick (1024x768) is tall
 	// enough for 3x; the 720p-class screens (MLP1 960x720, Smart Pro / TG5050
 	// 1280x720) use 2x so the header and rows fit without overlapping.
-	if (screen_w <= 1024 && screen_h >= 768) {
+	// EMU_OVERLAY_SCALE overrides the heuristic (RG DS Plus uses 2x at 1024x768
+	// to match Catastrophe's Leaf UI).
+	const char* scale_env = getenv("EMU_OVERLAY_SCALE");
+	if (scale_env && strcmp(scale_env, "2") == 0) {
+		ovl_scale = 2;
+		ovl_padding = 10;
+		ovl->items_per_page = 6;
+	} else if (scale_env && strcmp(scale_env, "3") == 0) {
+		ovl_scale = 3;
+		ovl_padding = 5;
+		ovl->items_per_page = 5;
+	} else if (screen_w <= 1024 && screen_h >= 768) {
 		// Brick 1024x768
 		ovl_scale = 3;
 		ovl_padding = 5;
