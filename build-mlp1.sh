@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOCKER="${DOCKER:-docker}"
-TOOLCHAIN_IMAGE="${TOOLCHAIN_IMAGE:-ghcr.io/utility-muffin-research-kitchen/mlp1-toolchain:local}"
+TOOLCHAIN_IMAGE="${TOOLCHAIN_IMAGE:-ghcr.io/utility-muffin-research-kitchen/xylem-toolchain:local}"
 MLP1_SRC="${MLP1_SRC:-$ROOT_DIR/workdir/mlp1/src}"
 MLP1_BUILD_DIR="${MLP1_BUILD_DIR:-$ROOT_DIR/output/mlp1/build}"
 BUILD_JOBS="${BUILD_JOBS:-}"
@@ -12,7 +12,7 @@ MLP1_BUILD_PROFILE="${MLP1_BUILD_PROFILE:-perf}"
 
 if ! "$DOCKER" image inspect "$TOOLCHAIN_IMAGE" >/dev/null 2>&1; then
     echo "missing Docker image: $TOOLCHAIN_IMAGE" >&2
-    echo "build it with: make -C ../mlp1-toolchain image" >&2
+    echo "build it with: make -C ../xylem-toolchain image" >&2
     exit 1
 fi
 

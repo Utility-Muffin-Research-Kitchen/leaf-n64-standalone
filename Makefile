@@ -7,7 +7,7 @@ PUSH_PLATFORM ?= tg5040
 
 SHELL := /bin/bash
 DOCKER ?= docker
-TOOLCHAIN_IMAGE ?= ghcr.io/utility-muffin-research-kitchen/mlp1-toolchain:local
+TOOLCHAIN_IMAGE ?= ghcr.io/utility-muffin-research-kitchen/xylem-toolchain:local
 
 # ── Upstream repos and pinned versions ────────────────────────────────────────
 CORE_REPO    := https://github.com/mupen64plus/mupen64plus-core
