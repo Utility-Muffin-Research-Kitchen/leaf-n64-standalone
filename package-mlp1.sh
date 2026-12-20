@@ -6,8 +6,8 @@ BUILD_DIR="${MLP1_BUILD_DIR:-$ROOT_DIR/output/mlp1/build}"
 OUTPUT_DIR="${OUTPUT_DIR:-$ROOT_DIR/output/mlp1/mupen64plus}"
 SOURCE_REF="$(git -C "$ROOT_DIR" rev-parse --short=40 HEAD 2>/dev/null || printf unknown)"
 MLP1_BUILD_PROFILE="${MLP1_BUILD_PROFILE:-perf}"
-if [ -f "$ROOT_DIR/../mlp1-toolchain/flags/mlp1-build-flags.env" ]; then
-    . "$ROOT_DIR/../mlp1-toolchain/flags/mlp1-build-flags.env"
+if [ -f "$ROOT_DIR/../xylem-toolchain/flags/umrk-build-flags.env" ]; then
+    . "$ROOT_DIR/../xylem-toolchain/flags/umrk-build-flags.env"
 else
     UMRK_MLP1_TARGET_SOC="rk3566"
     UMRK_MLP1_TARGET_CPU="cortex-a55"
@@ -56,7 +56,7 @@ cat >"$OUTPUT_DIR/manifest.json" <<EOF
   "source_repo": "josegonzalez/minui-n64-pak",
   "source_ref": "$SOURCE_REF",
   "upstream_ref": "c3a90408ec93f44b3a5b47e828c3fc69f95c091e",
-  "toolchain": "UMRK mlp1-toolchain",
+  "toolchain": "UMRK xylem-toolchain",
   "target_soc": "$UMRK_MLP1_TARGET_SOC",
   "target_cpu": "$UMRK_MLP1_TARGET_CPU",
   "build_profile": "$MLP1_BUILD_PROFILE",

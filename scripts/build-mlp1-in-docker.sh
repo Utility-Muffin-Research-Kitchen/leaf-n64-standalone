@@ -8,11 +8,11 @@ JOBS="${BUILD_JOBS:-$(nproc)}"
 BUILD_GLIDEN64="${MLP1_BUILD_GLIDEN64:-1}"
 
 : "${CROSS_COMPILE:=aarch64-buildroot-linux-gnu-}"
-: "${SYSROOT:?SYSROOT is required from the MLP1 toolchain image}"
-: "${CC:=/opt/mlp1-toolchain/bin/${CROSS_COMPILE}gcc}"
-: "${CXX:=/opt/mlp1-toolchain/bin/${CROSS_COMPILE}g++}"
-: "${AR:=/opt/mlp1-toolchain/bin/${CROSS_COMPILE}ar}"
-: "${STRIP:=/opt/mlp1-toolchain/bin/${CROSS_COMPILE}strip}"
+: "${SYSROOT:?SYSROOT is required from the toolchain image}"
+: "${CC:=${TOOLCHAIN_DIR:-/opt/xylem-toolchain}/bin/${CROSS_COMPILE}gcc}"
+: "${CXX:=${TOOLCHAIN_DIR:-/opt/xylem-toolchain}/bin/${CROSS_COMPILE}g++}"
+: "${AR:=${TOOLCHAIN_DIR:-/opt/xylem-toolchain}/bin/${CROSS_COMPILE}ar}"
+: "${STRIP:=${TOOLCHAIN_DIR:-/opt/xylem-toolchain}/bin/${CROSS_COMPILE}strip}"
 
 export PKG_CONFIG_SYSROOT_DIR="${PKG_CONFIG_SYSROOT_DIR:-$SYSROOT}"
 export PKG_CONFIG_LIBDIR="${PKG_CONFIG_LIBDIR:-$SYSROOT/usr/lib/pkgconfig:$SYSROOT/usr/share/pkgconfig}"
@@ -23,8 +23,8 @@ export LIBDRM_CFLAGS="${LIBDRM_CFLAGS:-$(pkg-config --cflags libdrm) -DEMU_OVL_E
 export LIBDRM_LDLIBS="${LIBDRM_LDLIBS:-$(pkg-config --libs libdrm)}"
 
 MLP1_BUILD_PROFILE="${MLP1_BUILD_PROFILE:-perf}"
-if [ -f /opt/mlp1-toolchain/umrk/mlp1-build-flags.env ]; then
-    . /opt/mlp1-toolchain/umrk/mlp1-build-flags.env
+if [ -f "${TOOLCHAIN_DIR:-/opt/xylem-toolchain}/umrk/mlp1-build-flags.env" ]; then
+    . "${TOOLCHAIN_DIR:-/opt/xylem-toolchain}/umrk/mlp1-build-flags.env"
 else
     UMRK_MLP1_PROFILE_CFLAGS="-O3 -mcpu=cortex-a55 -mtune=cortex-a55 -ffunction-sections -fdata-sections -DNDEBUG"
 fi
@@ -171,7 +171,7 @@ find "$BUILD_DIR/bin" "$BUILD_DIR/lib" -type f -exec chmod 755 {} +
 # dlopen() on the device. Runs after strip: it reads the dynamic symbol table.
 CROSS_COMPILE="$CROSS_COMPILE" bash "$ROOT_DIR/scripts/verify-mlp1-symbols.sh" "$BUILD_DIR"
 
-if [ -x /mlp1-toolchain/scripts/verify-binary.sh ]; then
-    /mlp1-toolchain/scripts/verify-binary.sh "$BUILD_DIR/bin/mupen64plus" \
+if [ -x /xylem-toolchain/scripts/verify-binary.sh ]; then
+    /xylem-toolchain/scripts/verify-binary.sh "$BUILD_DIR/bin/mupen64plus" \
         >"$BUILD_DIR/mupen64plus.verify.txt"
 fi

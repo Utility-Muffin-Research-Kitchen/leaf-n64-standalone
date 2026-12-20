@@ -13,9 +13,9 @@
 set -euo pipefail
 
 BUILD_DIR="${1:?usage: $0 <build dir>}"
-: "${SYSROOT:?SYSROOT is required from the MLP1 toolchain image}"
+: "${SYSROOT:?SYSROOT is required from the toolchain image}"
 : "${CROSS_COMPILE:=aarch64-buildroot-linux-gnu-}"
-TOOLCHAIN_BIN="${TOOLCHAIN_BIN:-/opt/mlp1-toolchain/bin}"
+TOOLCHAIN_BIN="${TOOLCHAIN_BIN:-${TOOLCHAIN_DIR:-/opt/xylem-toolchain}/bin}"
 NM="${NM:-$TOOLCHAIN_BIN/${CROSS_COMPILE}nm}"
 READELF="${READELF:-$TOOLCHAIN_BIN/${CROSS_COMPILE}readelf}"
 [ -x "$NM" ] || NM="${CROSS_COMPILE}nm"
