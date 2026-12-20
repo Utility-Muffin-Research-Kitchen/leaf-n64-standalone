@@ -199,11 +199,11 @@ static int overlay_joystick_index(void) {
 	return cached;
 }
 
-// The built-in pad and Jawaka's calibrated clone of it share this name. Its
-// raw layout is what the overlay's defaults were written against, and SDL's
-// own mapping for that name disagrees with the hardware, so it keeps the
-// defaults rather than going through the controller database.
-#define BUILTIN_PAD_NAME "Loong Gamepad"
+// Jawaka's virtual pad on xylem uses this name. Its raw layout is what the
+// overlay's defaults were written against, and SDL's own mapping disagrees
+// with the hardware, so it keeps the defaults rather than going through the
+// controller database.
+#define BUILTIN_PAD_NAME "Leaf Gamepad"
 
 // Ask SDL's controller database which raw joystick button carries a canonical
 // one. Everything else in the overlay reads raw buttons, hats and axes, so

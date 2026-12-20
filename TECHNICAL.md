@@ -29,6 +29,7 @@ This clones upstream repos, applies patches, builds for both platforms sequentia
 | `make gliden64` | Build GLideN64 video plugin (shared across platforms) |
 | `make rice-tg5040` / `make rice-tg5050` | Build Rice video plugin per-toolchain |
 | `make patches` | Regenerate `patches/shared/*.patch` from the current source trees |
+| `make check-leaf-autocfg` | Verify `config/shared/leaf-autocfg.ini` and `default.cfg` match Jawaka's Leaf Gamepad button order |
 | `make verify-mlp1-symbols` | Re-run the undefined-symbol gate on `output/mlp1/build` (also runs at the end of every `make build-mlp1`); device-only providers are listed in `scripts/mlp1-symbol-allowlist.txt` |
 | `make dist` | Assemble `dist/N64.pak/` from current build outputs |
 | `make clean` | Remove `src/`, `dist/`, `workdir/`, and `output/` |
@@ -120,7 +121,7 @@ dist/N64.pak/
 
 ### Physical controls by device
 
-Leaf/MLP1 uses the Loong Gamepad raw SDL joystick map captured by Catastrophe:
+Leaf uses the Leaf Gamepad raw SDL joystick map published by Jawaka:
 `B=0`, `A=1`, `X=2`, `Y=3`, `L1=4`, `R1=5`, `L2=6`, `R2=7`,
 `Select=8`, `Start=9`, `Menu=10`, d-pad `hat(0)`, and analog stick axes
 `0/1`. L2/R2 are SDL buttons on MLP1, not trigger axes. The MLP1 default
@@ -196,7 +197,7 @@ The mode is checked when the plugin evaluates type-`h` entries, so switching Inp
 The Brick has no right analog stick either, so C-buttons are accessed via **R2 + ABXY**: hold R2 and press a face button to send a C-button based on the physical position (A=right, B=bottom, X=top, Y=left). Without R2 held, X and Y still map to C-Left and C-Down as normal. This remap is also gated on `$DEVICE=brick`; Smart Pro / Smart Pro S use their real right analog stick for C-buttons via the `axis(3±,24000)` mappings in `default.cfg`.
 
 Leaf/MLP1 explicitly enables the same fallback with `MUPEN64PLUS_C_BUTTON_MOD=1`
-and `MUPEN64PLUS_C_BUTTON_MOD_BUTTON=7`, because Loong Gamepad exposes R2 as a
+and `MUPEN64PLUS_C_BUTTON_MOD_BUTTON=7`, because Leaf Gamepad exposes R2 as a
 button.
 
 ### Overlay menu

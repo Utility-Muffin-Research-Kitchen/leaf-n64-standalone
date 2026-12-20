@@ -22,8 +22,7 @@ standalone state/config under the shared Leaf runtime-path contract.
 
 ## Controls
 
-Miniloong Pocket 1 controls use the Loong Gamepad SDL joystick layout captured
-by Catastrophe:
+Leaf controls use the Leaf Gamepad SDL joystick layout published by Jawaka:
 
 | Input | N64 action |
 |---|---|
@@ -126,8 +125,8 @@ Runtime logs are written to:
 $SDCARD_PATH/.userdata/$PLATFORM/logs/mupen64plus.log
 ```
 
-The overlay logs the selected SDL joystick and should report the Loong Gamepad
-as joystick 0 with 14 buttons, 2 axes, and 1 hat on Miniloong Pocket 1.
+The overlay logs the selected SDL joystick and should report the Leaf Gamepad
+as joystick 0.
 
 ## Technical Documentation
 
