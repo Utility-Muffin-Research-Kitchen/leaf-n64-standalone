@@ -68,7 +68,6 @@ cat >"$OUTPUT_DIR/manifest.json" <<EOF
   "default_video_plugin": "rice",
   "video_plugins": [$video_plugins],
   "bundled_libraries": [
-    "libSDL2-2.0.so.0",
     "libSDL2_ttf-2.0.so.0",
     "libfreetype.so.6",
     "libgcc_s.so.1",

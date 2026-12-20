@@ -133,98 +133,12 @@ if [ ! -f "$DEVICE_CFG" ]; then
     cp "$DEFAULTS_DIR/default.cfg" "$DEVICE_CFG"
 fi
 
-INPUT_PROFILE_VERSION="mlp1-loong-sdl-calibrated-20260628"
-INPUT_PROFILE_STAMP="$CONFIG_DIR/.input-profile-$INPUT_PROFILE_VERSION"
-if [ "$PLATFORM" = "mlp1" ] && [ ! -f "$INPUT_PROFILE_STAMP" ]; then
-    INPUT_PROFILE_CFG="$CONFIG_DIR/mlp1-input-profile.ini"
-    cat >"$INPUT_PROFILE_CFG" <<'EOF'
-[Input-SDL-Control1]
-mode = 0
-device = 0
-name = "Loong Gamepad"
-DPad R = "hat(0 Right)"
-DPad L = "hat(0 Left)"
-DPad D = "hat(0 Down)"
-DPad U = "hat(0 Up)"
-Start = "button(9)"
-Z Trig = "button(6)"
-B Button = "button(0)"
-A Button = "button(1)"
-C Button R = ""
-C Button L = ""
-C Button D = ""
-C Button U = ""
-R Trig = "button(5)"
-L Trig = "button(4)"
-X Axis = "axis(0-,0+)"
-Y Axis = "axis(1-,1+)"
-AnalogDeadzone = "4096,4096"
-AnalogPeak = "32767,32767"
-Select = "button(8)"
-Hotkey = "button(10)"
-EOF
-    if "$INI" merge "$DEVICE_CFG" "$INPUT_PROFILE_CFG"; then
-        : >"$INPUT_PROFILE_STAMP"
-    fi
-fi
-
-# The expansion slot moved from the Controller Pak to the Rumble Pak when Leaf
-# gained haptics, and a config written before then still says Mem pak. Only a
-# config that predates the change is touched, and only once: after this the
-# Options menu owns the setting, so anyone who switches back stays switched.
-EXPANSION_PAK_VERSION="mlp1-rumble-pak-20260726"
-EXPANSION_PAK_STAMP="$CONFIG_DIR/.expansion-pak-$EXPANSION_PAK_VERSION"
-if [ ! -f "$EXPANSION_PAK_STAMP" ]; then
-    EXPANSION_PAK_CFG="$CONFIG_DIR/mlp1-expansion-pak.ini"
-    cat >"$EXPANSION_PAK_CFG" <<'EOF'
-[Input-SDL-Control1]
-plugin = 5
-EOF
-    if "$INI" merge "$DEVICE_CFG" "$EXPANSION_PAK_CFG"; then
-        : >"$EXPANSION_PAK_STAMP"
-    fi
-    rm -f "$EXPANSION_PAK_CFG"
-fi
-
 PER_GAME_CFG="$PER_GAME_DIR/$ROM_BASE.cfg"
 if [ -f "$PER_GAME_CFG" ]; then
     DEVICE_CFG_BACKUP="$DEVICE_CFG.console-backup"
     cp "$DEVICE_CFG" "$DEVICE_CFG_BACKUP"
     export EMU_CONSOLE_CFG="$DEVICE_CFG_BACKUP"
     "$INI" merge "$DEVICE_CFG" "$PER_GAME_CFG" || true
-fi
-
-# Jawaka freezes a controller roster for each launch and publishes it in
-# SDL_JOYSTICK_DEVICE in player order, backed by a private /dev/input holding
-# exactly those devices, so SDL joystick N is roster slot N.
-#
-# The shipped sections bound port 1 manually to SDL device 0 with the built-in
-# pad's mapping. That is only correct when nothing is paired: connect a
-# wireless controller and device 0 becomes the wireless pad, which then plays
-# port 1 through the Loong's button layout. Full-auto sections let the input
-# plugin map each pad from InputAutoCfg.ini by its SDL name instead -- that is
-# what the packaged Loong profile is for.
-CONTROLLER_MODE_VERSION="mlp1-roster-autoconfig-20260813"
-CONTROLLER_MODE_STAMP="$CONFIG_DIR/.controller-mode-$CONTROLLER_MODE_VERSION"
-if [ ! -f "$CONTROLLER_MODE_STAMP" ]; then
-    CONTROLLER_MODE_CFG="$CONFIG_DIR/mlp1-controller-mode.ini"
-    : >"$CONTROLLER_MODE_CFG"
-    for port in 1 2 3 4; do
-        # Only move a section still sitting on the shipped fully-manual value.
-        # A port someone has already reconfigured keeps whatever they chose.
-        current_mode="$("$INI" get "$DEVICE_CFG" "Input-SDL-Control$port" "mode" 2>/dev/null || true)"
-        case "$current_mode" in
-            0|0.0|0.000000)
-                printf '[Input-SDL-Control%s]\nmode = 2\n' "$port" \
-                    >>"$CONTROLLER_MODE_CFG"
-                ;;
-        esac
-    done
-    if [ -s "$CONTROLLER_MODE_CFG" ]; then
-        "$INI" merge "$DEVICE_CFG" "$CONTROLLER_MODE_CFG" || true
-    fi
-    rm -f "$CONTROLLER_MODE_CFG"
-    : >"$CONTROLLER_MODE_STAMP"
 fi
 
 # How many N64 ports are occupied describes what is plugged in right now, not a
@@ -316,9 +230,6 @@ case "$ROM" in
 esac
 
 VIDEO_PLUGIN_VALUE="$("$INI" get "$DEVICE_CFG" "Leaf" "VideoPlugin" 2>/dev/null || true)"
-if [ -z "$VIDEO_PLUGIN_VALUE" ]; then
-    VIDEO_PLUGIN_VALUE="$("$INI" get "$DEVICE_CFG" "NextUI" "VideoPlugin" 2>/dev/null || true)"
-fi
 case "$VIDEO_PLUGIN_VALUE" in
     0|gliden64|GLideN64)
         if [ -f "$LIB_DIR/mupen64plus-video-GLideN64.so" ]; then
@@ -340,26 +251,7 @@ export XDG_CONFIG_HOME="$CONFIG_DIR"
 export XDG_DATA_HOME="$STATE_ROOT/data"
 export XDG_CACHE_HOME="$CACHE_DIR"
 export LD_LIBRARY_PATH="$LIB_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-
-# Leaf on its own OS (xylem) runs every game as a client of its Wayland
-# compositor, and says so with LEAF_DISPLAY_SERVER=wayland; stock never sets
-# it. The compositor owns the display and turns the picture for the panel, so
-# the game draws upright at the launcher's size, as it does on a TV. The SDL
-# bundled here is the stock SDK's, which has no Wayland driver, so SDL's
-# dynamic API hands every call to the OS's SDL instead.
-DISPLAY_IS_WAYLAND=0
-if [ "${LEAF_DISPLAY_SERVER:-}" = wayland ]; then
-    DISPLAY_IS_WAYLAND=1
-    export SDL_VIDEODRIVER="${MUPEN64PLUS_SDL_VIDEODRIVER:-wayland}"
-    system_sdl="${MUPEN64PLUS_SYSTEM_SDL:-/usr/lib/libSDL2-2.0.so.0}"
-    if [ -z "${SDL_DYNAMIC_API:-}" ] && [ -f "$system_sdl" ]; then
-        export SDL_DYNAMIC_API="$system_sdl"
-    fi
-    log "[mupen64plus] Wayland client (driver $SDL_VIDEODRIVER, SDL ${SDL_DYNAMIC_API:-bundled})"
-else
-    export SDL_VIDEODRIVER="${MUPEN64PLUS_SDL_VIDEODRIVER:-kmsdrm}"
-    export SDL_KMSDRM_REQUIRE_DRM_MASTER="${SDL_KMSDRM_REQUIRE_DRM_MASTER:-0}"
-fi
+export SDL_VIDEODRIVER="${MUPEN64PLUS_SDL_VIDEODRIVER:-wayland}"
 
 resolve_mlp1_virtual_gamepad() {
     awk '
@@ -368,7 +260,7 @@ resolve_mlp1_virtual_gamepad() {
             virtual = 0
             event = ""
         }
-        /^N: Name="Loong Gamepad"/ || /^N: Name="Leaf Gamepad"/ {
+        /^N: Name="Leaf Gamepad"/ {
             name = 1
         }
         /^S: Sysfs=\/devices\/virtual\/input\// {
@@ -415,18 +307,13 @@ case "$PLATFORM" in
 esac
 
 # Leaf says which screen the game is on (LEAF_DISPLAY_*, set by jawakad; unset
-# means the built-in panel). The panel is a portrait part mounted sideways, so
-# the picture and the overlay are rotated for it. A TV needs no rotation, and
-# gets the launcher's TV mode as the window: asking for 960x720 made SDL pick
-# 1024x768, a PC mode many TVs show as black, and left the picture stuck to the
-# left. Rice and GLideN64 centre a 4:3 picture themselves (AspectRatio = 1 in
-# default.cfg); HDMI Output Stretch fills the TV, as it does for RetroArch.
-DISPLAY_IS_TV=0
+# means the built-in panel). A TV gets the launcher's TV mode as the window;
+# Rice and GLideN64 centre a 4:3 picture themselves (AspectRatio = 1 in
+# default.cfg), and HDMI Output Stretch fills the TV, as it does for RetroArch.
 DISPLAY_TV_SIZE=""
 RICE_ASPECT_SET=""
 GLIDEN64_ASPECT_SET=""
 if [ "${LEAF_DISPLAY_OUTPUT:-panel}" = hdmi ]; then
-    DISPLAY_IS_TV=1
     display_size="${LEAF_DISPLAY_MODE:-}"
     display_size="${display_size%%@*}"
     case "$display_size" in
@@ -445,20 +332,11 @@ if [ "${LEAF_DISPLAY_OUTPUT:-panel}" = hdmi ]; then
     fi
 fi
 
-# A compositor (DISPLAY_IS_WAYLAND) turns the picture itself, as a TV needs none.
-if [ "$DISPLAY_IS_TV" = 1 ] || [ "$DISPLAY_IS_WAYLAND" = 1 ]; then
-    export DISPLAY_ROTATION="${MUPEN64PLUS_DISPLAY_ROTATION:-0}"
-    if [ "$EMU_VIDEO_PLUGIN" = "gliden64" ]; then
-        export MUPEN64PLUS_GLIDEN64_FINAL_ROTATION="${MUPEN64PLUS_GLIDEN64_FINAL_ROTATION:-0}"
-        export MUPEN64PLUS_OVERLAY_ROTATION="${MUPEN64PLUS_OVERLAY_ROTATION:-0}"
-    fi
-else
-    export DISPLAY_ROTATION="${MUPEN64PLUS_DISPLAY_ROTATION:-${DISPLAY_ROTATION:-270}}"
-    if [ "$EMU_VIDEO_PLUGIN" = "gliden64" ]; then
-        export DISPLAY_ROTATION="${MUPEN64PLUS_DISPLAY_ROTATION:-0}"
-        export MUPEN64PLUS_GLIDEN64_FINAL_ROTATION="${MUPEN64PLUS_GLIDEN64_FINAL_ROTATION:-90}"
-        export MUPEN64PLUS_OVERLAY_ROTATION="${MUPEN64PLUS_OVERLAY_ROTATION:-270}"
-    fi
+# The Wayland compositor handles panel orientation; draw upright.
+export DISPLAY_ROTATION="${MUPEN64PLUS_DISPLAY_ROTATION:-0}"
+if [ "$EMU_VIDEO_PLUGIN" = "gliden64" ]; then
+    export MUPEN64PLUS_GLIDEN64_FINAL_ROTATION="${MUPEN64PLUS_GLIDEN64_FINAL_ROTATION:-0}"
+    export MUPEN64PLUS_OVERLAY_ROTATION="${MUPEN64PLUS_OVERLAY_ROTATION:-0}"
 fi
 export MUPEN64PLUS_C_BUTTON_MOD="${MUPEN64PLUS_C_BUTTON_MOD:-1}"
 export MUPEN64PLUS_C_BUTTON_MOD_BUTTON="${MUPEN64PLUS_C_BUTTON_MOD_BUTTON:-7}"
@@ -493,10 +371,7 @@ if [ "$overlay_pad_is_builtin" = "1" ]; then
     export EMU_START_BUTTON="${EMU_START_BUTTON:-9}"
     export EMU_L1_BUTTON="${EMU_L1_BUTTON:-4}"
     export EMU_R1_BUTTON="${EMU_R1_BUTTON:-5}"
-    # Confirm and back at the A and B labels, as the overlay's own defaults
-    # have them for the built-in pad. On Leaf's own OS the pad is the Leaf
-    # Gamepad, which the overlay doesn't know by name, so without these it
-    # takes SDL's positional mapping and confirms with B.
+    # Confirm and back at the A and B labels on the built-in pad.
     export EMU_A_BUTTON="${EMU_A_BUTTON:-1}"
     export EMU_B_BUTTON="${EMU_B_BUTTON:-0}"
 fi
