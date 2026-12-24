@@ -43,12 +43,6 @@ b4595aafef1eb9b4705cf8a69e29aadb8eb8e3dd3baf8b34ab702c9174dcb549  include/GLES3/
 db7c710879bae9d4163c30a523c21fb8afe85588e385f4725bc4ba17dedbe62e  include/KHR/khrplatform.h
 ```
 
-## Audio plugin patch placeholder
-
-`patches/shared/mupen64plus-audio-sdl.patch` is the empty file from nx-redux
-v1.1.1 (same commit), `workspace/tg5040/other/mupen64plus/`. It has no
-content, so no license terms apply to it.
-
 ## Other code that came from nx-redux
 
 nx-redux is licensed under the GNU General Public License, version 3.

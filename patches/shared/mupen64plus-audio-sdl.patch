@@ -1,0 +1,128 @@
+diff --git a/src/sdl_backend.c b/src/sdl_backend.c
+index 71aecda..517f282 100644
+--- a/src/sdl_backend.c
++++ b/src/sdl_backend.c
+@@ -21,6 +21,7 @@
+ 
+ #include <SDL.h>
+ #include <SDL_audio.h>
++#include <stdint.h>
+ #include <stdlib.h>
+ #include <string.h>
+ 
+@@ -94,6 +95,12 @@ struct sdl_backend
+ 
+     unsigned int underrun_count;
+ 
++    /* Primary buffer level seen by the audio callback, in output samples:
++     * smoothed, and its lowest value in the current window of callbacks */
++    float level_average;
++    size_t level_lowest;
++    unsigned int level_callbacks;
++
+     unsigned int error;
+ 
+     /* Resampler */
+@@ -109,6 +116,56 @@ struct sdl_backend
+         SDL_AUDIO_ISBIGENDIAN(x) ? "BE" : "LE"
+ 
+ 
++/* With AUDIO_SYNC off, nothing else holds the primary buffer at its target. The speed limiter and the
++ * sound card don't share a clock, so the buffer fills up (and the sound falls behind the picture) or
++ * runs dry. Play the sound up to 0.5% faster or slower instead, which is too little to hear.
++ * If far too much is waiting, e.g. after a fast-forward, skip ahead: steering would take a minute.
++ *
++ * Returns the output rate to resample to. */
++static unsigned int steer_to_target(struct sdl_backend* sdl_backend, unsigned int samplerate)
++{
++    enum { WINDOW_CALLBACKS = 32 };
++    const float MAX_CHANGE = 0.005f;
++    const float SMOOTHING = 1.0f / 16;
++
++    const size_t target = sdl_backend->target;
++    size_t available;
++
++    if (sdl_backend->audio_sync) {
++        return samplerate;
++    }
++
++    cbuff_tail(&sdl_backend->primary_buffer, &available);
++    size_t level = (uint64_t)(available/N64_SAMPLE_BYTES) * samplerate / sdl_backend->input_frequency;
++
++    if (level < sdl_backend->level_lowest) {
++        sdl_backend->level_lowest = level;
++    }
++
++    /* The lowest level counts, because some games deliver their sound in large pieces */
++    if (++sdl_backend->level_callbacks == WINDOW_CALLBACKS) {
++        if (sdl_backend->level_lowest > 2 * target) {
++            size_t excess = sdl_backend->level_lowest - target;
++
++            consume_cbuff_data(&sdl_backend->primary_buffer,
++                N64_SAMPLE_BYTES * ((uint64_t)excess * sdl_backend->input_frequency / samplerate));
++            level -= excess;
++            sdl_backend->level_average = level;
++        }
++        sdl_backend->level_lowest = SIZE_MAX;
++        sdl_backend->level_callbacks = 0;
++    }
++
++    sdl_backend->level_average += SMOOTHING * (level - sdl_backend->level_average);
++
++    /* full change at a quarter of the target away from it */
++    float change = 4 * (sdl_backend->level_average - target) / target;
++    if (change > 1.0f) { change = 1.0f; }
++    if (change < -1.0f) { change = -1.0f; }
++
++    return samplerate * (1.0f - MAX_CHANGE * change);
++}
++
+ static void my_audio_callback(void* userdata, unsigned char* stream, int len)
+ {
+     struct sdl_backend* sdl_backend = (struct sdl_backend*)userdata;
+@@ -116,7 +173,8 @@ static void my_audio_callback(void* userdata, unsigned char* stream, int len)
+     /* mark the time, for synchronization on the input side */
+     sdl_backend->last_cb_time = SDL_GetTicks();
+ 
+-    unsigned int newsamplerate = sdl_backend->output_frequency * 100 / sdl_backend->speed_factor;
++    unsigned int newsamplerate = steer_to_target(sdl_backend,
++            sdl_backend->output_frequency * 100 / sdl_backend->speed_factor);
+     unsigned int oldsamplerate = sdl_backend->input_frequency;
+     size_t needed = (len * oldsamplerate) / newsamplerate;
+     size_t available;
+@@ -157,13 +215,6 @@ static void resize_primary_buffer(struct sdl_backend* sdl_backend, size_t new_si
+     }
+ }
+ 
+-static unsigned int select_output_frequency(unsigned int input_frequency)
+-{
+-    if (input_frequency <= 11025) { return 11025; }
+-    else if (input_frequency <= 22050) { return 22050; }
+-    else { return 44100; }
+-}
+-
+ static void sdl_init_audio_device(struct sdl_backend* sdl_backend)
+ {
+     SDL_AudioSpec desired, obtained;
+@@ -200,7 +251,8 @@ static void sdl_init_audio_device(struct sdl_backend* sdl_backend)
+     DebugMessage(M64MSG_VERBOSE, "Secondary buffer: %i output samples.", (uint32_t) sdl_backend->secondary_buffer_size);
+ 
+     memset(&desired, 0, sizeof(desired));
+-    desired.freq = select_output_frequency(sdl_backend->input_frequency);
++    /* The buffer sizes count output samples: at 22050 Hz the sound would wait twice as long */
++    desired.freq = 44100;
+     desired.format = AUDIO_S16SYS;
+     desired.channels = 2;
+     desired.samples = sdl_backend->secondary_buffer_size;
+@@ -238,6 +290,11 @@ static void sdl_init_audio_device(struct sdl_backend* sdl_backend)
+     if (sdl_backend->primary_buffer_size < sdl_backend->secondary_buffer_size * 2)
+         sdl_backend->primary_buffer_size = sdl_backend->secondary_buffer_size * 2;
+ 
++    /* start without a correction */
++    sdl_backend->level_average = sdl_backend->target;
++    sdl_backend->level_lowest = SIZE_MAX;
++    sdl_backend->level_callbacks = 0;
++
+     /* allocate memory for audio buffers */
+     resize_primary_buffer(sdl_backend, new_primary_buffer_size(sdl_backend));
+     sdl_backend->mix_buffer = realloc(sdl_backend->mix_buffer, sdl_backend->secondary_buffer_size * SDL_SAMPLE_BYTES);
