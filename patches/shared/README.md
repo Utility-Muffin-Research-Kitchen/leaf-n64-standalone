@@ -30,7 +30,11 @@ Three changes to the command-line frontend:
 
 **Target**: `src/mupen64plus-audio-sdl/` (upstream tag 2.6.0)
 
-Empty placeholder, committed here (it came from nx-redux v1.1.1; see `THIRD-PARTY.md`). The audio plugin is built from unmodified upstream source. `make patch` skips it while it is empty; it gives the audio plugin a patch file like the other components.
+Keeps the sound in step with the picture when `AUDIO_SYNC` is off, which is the default here. Upstream then does nothing to hold the primary buffer at `PRIMARY_BUFFER_TARGET`. The speed limiter and the sound card don't share a clock, so the buffer slowly fills up or runs dry. On the MLP1 it gained about 1.7 ms every second until it was full, and a fast-forward filled it at once. The sound was then about 370 ms late.
+
+`steer_to_target()` in `src/sdl_backend.c` runs in the audio callback. It resamples to a rate up to 0.5% lower or higher, depending on how far the smoothed buffer level is from the target. If the lowest level of the last 32 callbacks (about 1.5 seconds) is more than twice the target, which happens after a fast-forward, it skips the excess at once. With `AUDIO_SYNC` on it does nothing, and the emulator waits for the sound as upstream does.
+
+The output is always 44.1 kHz. Upstream picks 22 kHz for games with 22 kHz sound, and because the buffer sizes count output samples, those games' sound waited twice as long.
 
 ## mupen64plus-input-sdl.patch
 

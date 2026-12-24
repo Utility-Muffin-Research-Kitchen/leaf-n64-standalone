@@ -163,8 +163,7 @@ $(SRC)/7zip/7zzs:
 PATCH_STAMP   := $(SRC)/.patched
 PATCHED_TREES := mupen64plus-ui-console mupen64plus-audio-sdl mupen64plus-core \
                  GLideN64 mupen64plus-input-sdl mupen64plus-video-rice
-# Evaluated at recipe time, over every patch file in patches/shared (the empty
-# audio-sdl placeholder adds nothing to it).
+# Evaluated at recipe time, over every patch file in patches/shared.
 PATCH_FINGERPRINT = ls $(PATCHES)/*.patch | LC_ALL=C sort | xargs cat | shasum -a 256 | cut -d' ' -f1
 
 patch: $(PATCH_STAMP)
@@ -184,9 +183,7 @@ $(PATCH_STAMP): $(wildcard $(PATCHES)/*.patch) | clone
 	rm -f $(PATCH_STAMP); \
 	echo "Applying patches..."; \
 	cd $(SRC)/mupen64plus-ui-console && git apply $(PATCHES)/mupen64plus-ui-console.patch; \
-	if [ -s $(PATCHES)/mupen64plus-audio-sdl.patch ]; then \
-		cd $(SRC)/mupen64plus-audio-sdl && git apply $(PATCHES)/mupen64plus-audio-sdl.patch; \
-	fi; \
+	cd $(SRC)/mupen64plus-audio-sdl && git apply $(PATCHES)/mupen64plus-audio-sdl.patch; \
 	cd $(SRC)/mupen64plus-core && git apply $(PATCHES)/mupen64plus-core.patch; \
 	cd $(SRC)/GLideN64 && git apply --exclude='src/GLideNHQ/lib/*.a' $(PATCHES)/GLideN64-standalone.patch; \
 	cd $(SRC)/mupen64plus-input-sdl && git apply $(PATCHES)/mupen64plus-input-sdl.patch; \
@@ -372,6 +369,7 @@ patches:
 	cd $(SRC)/GLideN64 && git add -N . && git diff -- . ':!src/GLideNHQ/lib/*.a' > $(PATCHES)/GLideN64-standalone.patch && git reset -q
 	cd $(SRC)/mupen64plus-core && git add -N . && git diff > $(PATCHES)/mupen64plus-core.patch && git reset -q
 	cd $(SRC)/mupen64plus-ui-console && git add -N . && git diff > $(PATCHES)/mupen64plus-ui-console.patch && git reset -q
+	cd $(SRC)/mupen64plus-audio-sdl && git add -N . && git diff > $(PATCHES)/mupen64plus-audio-sdl.patch && git reset -q
 	cd $(SRC)/mupen64plus-input-sdl && git add -N . && git diff > $(PATCHES)/mupen64plus-input-sdl.patch && git reset -q
 	cd $(SRC)/mupen64plus-video-rice && git add -N . && git diff > $(PATCHES)/mupen64plus-video-rice.patch && git reset -q
 	@# The trees already carry this patch set; refresh the stamp so `make patch` does not reset them.
